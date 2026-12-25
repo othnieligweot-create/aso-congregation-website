@@ -151,28 +151,188 @@ async function login(e: React.FormEvent) {
     const {error}=await supabase.from('schedules').delete().eq('id',s.id)
     setNotice(error?.message||'Schedule deleted.');await load()
   }
-  function exportPdf(){
-    const doc=new jsPDF({unit:'mm',format:'a4'})
-    doc.setFontSize(16);doc.text('Aso Congregation',14,16)
-    doc.setFontSize(11);doc.text('Microphone Rover Schedule',14,23)
-    let y=31
-    const rows=published
-    if(!rows.length){setNotice('There are no published schedules to export.');return}
-    rows.forEach((s,index)=>{
-      if(y>245){doc.addPage();y=18}
-      doc.setFontSize(12);doc.text(`Week of ${fmt(s.week_start)}`,14,y);y+=4
-      const a=s.assignments||[]
-      const body=[
-        ...[1,2].map(m=>['Friday','—',`Mic ${m}`,a.find(x=>x.meeting==='Friday'&&x.mic===m)?.brother_name||'—']),
-        ...[1,2].flatMap(sec=>[1,2].map(m=>[sec===1?'Sunday':'','Section '+sec,`Mic ${m}`,a.find(x=>x.meeting==='Sunday'&&x.section===sec&&x.mic===m)?.brother_name||'—']))
-      ]
-      autoTable(doc,{startY:y,head:[['Meeting','Section','Assignment','Brother']],body,theme:'grid',styles:{fontSize:9,cellPadding:2.5},headStyles:{fillColor:[23,60,50]},columnStyles:{0:{cellWidth:32},1:{cellWidth:32},2:{cellWidth:35}},margin:{left:14,right:14},rowPageBreak:'avoid'})
-      y=(doc as any).lastAutoTable.finalY+10
-    })
-    const pages=doc.getNumberOfPages()
-    for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(8);doc.text(`Page ${p} of ${pages}`,196,287,{align:'right'})}
-    doc.save('Aso-Congregation-Mic-Schedule.pdf')
+  
+function exportPdf() {
+  const rows = published;
+
+  if (!rows.length) {
+    setNotice('There are no published schedules to export.');
+    return;
   }
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4'
+  });
+
+  // PDF heading
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.text('ASO CONGREGATION', 105, 17, { align: 'center' });
+
+  doc.setFontSize(13);
+  doc.text('MONTHLY MICROPHONE SCHEDULE', 105, 25, {
+    align: 'center'
+  });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text('Friday and Sunday Meeting Assignments', 105, 31, {
+    align: 'center'
+  });
+
+  // Build one continuous table
+  const body: any[] = [];
+
+  rows.forEach((s) => {
+    const assignments = s.assignments || [];
+
+    const week = new Date(`${s.week_start}T12:00:00`);
+
+    const friday = new Date(week);
+    friday.setDate(friday.getDate() + 4);
+
+    const sunday = new Date(week);
+    sunday.setDate(sunday.getDate() + 6);
+
+    const formatMeetingDate = (date: Date, meeting: string) => {
+      const day = date.toLocaleDateString('en-GB', {
+        weekday: 'short'
+      }).toUpperCase();
+
+      const dateText = date.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short'
+      }).toUpperCase();
+
+      return `${day} ${dateText}\n${meeting}`;
+    };
+
+    // Friday assignments
+    body.push(
+      [
+        {
+          content: formatMeetingDate(friday, 'MIDWEEK MEETING'),
+          rowSpan: 2,
+          styles: { valign: 'middle', fontStyle: 'bold' }
+        },
+        {
+          content: '—',
+          rowSpan: 2,
+          styles: { valign: 'middle', halign: 'center' }
+        },
+        'Microphone 1',
+        assignments.find(
+          a => a.meeting === 'Friday' && a.mic === 1
+        )?.brother_name || 'Unassigned'
+      ],
+      [
+        'Microphone 2',
+        assignments.find(
+          a => a.meeting === 'Friday' && a.mic === 2
+        )?.brother_name || 'Unassigned'
+      ]
+    );
+
+    // Sunday assignments
+    [1, 2].forEach((section) => {
+      [1, 2].forEach((mic, index) => {
+        const assignment = assignments.find(
+          a =>
+            a.meeting === 'Sunday' &&
+            a.section === section &&
+            a.mic === mic
+        );
+
+        const row: any[] = [];
+
+        if (section === 1 && index === 0) {
+          row.push({
+            content: formatMeetingDate(sunday, 'WEEKEND MEETING'),
+            rowSpan: 4,
+            styles: { valign: 'middle', fontStyle: 'bold' }
+          });
+        }
+
+        if (index === 0) {
+          row.push({
+            content: `Section ${section}`,
+            rowSpan: 2,
+            styles: { valign: 'middle', fontStyle: 'bold' }
+          });
+        }
+
+        row.push(`Microphone ${mic}`);
+        row.push(assignment?.brother_name || 'Unassigned');
+
+        body.push(row);
+      });
+    });
+  });
+
+  // Draw the complete table
+  autoTable(doc, {
+    startY: 38,
+    head: [[
+      'DATE / MEETING',
+      'SECTION',
+      'ASSIGNMENT',
+      'BROTHER'
+    ]],
+    body,
+    theme: 'grid',
+    margin: {
+      top: 12,
+      left: 12,
+      right: 12,
+      bottom: 20
+    },
+    styles: {
+      font: 'helvetica',
+      fontSize: 9,
+      cellPadding: 3,
+      overflow: 'linebreak',
+      valign: 'middle',
+      lineColor: [190, 190, 190],
+      lineWidth: 0.2,
+      textColor: [35, 35, 35]
+    },
+    headStyles: {
+      fillColor: [23, 60, 50],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      halign: 'center'
+    },
+    columnStyles: {
+      0: { cellWidth: 43 },
+      1: { cellWidth: 32, halign: 'center' },
+      2: { cellWidth: 48 },
+      3: { cellWidth: 63 }
+    },
+    rowPageBreak: 'avoid',
+    showHead: 'everyPage'
+  });
+
+  // Add page numbers
+  const totalPages = doc.getNumberOfPages();
+
+  for (let page = 1; page <= totalPages; page++) {
+    doc.setPage(page);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+
+    doc.text(
+      `Page ${page} of ${totalPages}`,
+      198,
+      287,
+      { align: 'right' }
+    );
+  }
+
+  doc.save('Aso-Congregation-Monthly-Mic-Schedule.pdf');
+}
+
   const visibleSchedules=admin?schedules:published
   return <main className="shell">
     <header className="top"><div className="brand"><div className="mark">A</div><div><h1>Aso Congregation</h1><p>Microphone Rover Schedule</p></div></div><div className="header-actions">
