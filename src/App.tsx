@@ -56,13 +56,30 @@ export default function App() {
   const published = useMemo(()=>schedules.filter(s=>s.published),[schedules])
   const activeBrothers = useMemo(()=>brothers.filter(b=>b.active),[brothers])
 
-  async function login(e:React.FormEvent) {
-    e.preventDefault(); setLoginError('')
-    if(!supabase) return
-    const {error} = await supabase.auth.signInWithPassword({email,password})
-    if(error) setLoginError(error.message)
-    else { setPassword(''); setShowLogin(false); await load() }
+  
+async function login(e: React.FormEvent) {
+  e.preventDefault();
+  setLoginError('');
+
+  if (!supabase) {
+    setLoginError('Supabase is not configured. Check your Vercel environment variables.');
+    return;
   }
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    setLoginError(error.message);
+  } else {
+    setPassword('');
+    setShowLogin(false);
+    await load();
+  }
+}
+  
   async function logout(){ if(supabase) await supabase.auth.signOut(); setAdmin(false); setSession(null); await load() }
   async function addBrother(){
     const name=newBrother.trim()
