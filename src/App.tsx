@@ -161,7 +161,6 @@ export default function App() {
     <header className="top"><div className="brand"><div className="mark">A</div><div><h1>Aso Congregation</h1><p>Microphone Rover Schedule</p></div></div><div className="header-actions">
       {admin?<button className="outline" onClick={logout}><LogOut size={16}/> Log out</button>:<button className="outline" onClick={()=>setShowLogin(!showLogin)}><LogIn size={16}/> Administrator</button>}
     </div></header>
-    {!configured&&<section className="notice warning">The website source is ready, but Supabase has not been connected yet. Follow SETUP.md to add the project keys.</section>}
     {notice&&<section className="notice" onClick={()=>setNotice('')}>{notice} <span>×</span></section>}
     {showLogin&&!admin&&<form className="login card" onSubmit={login}><h2>Administrator sign in</h2><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{loginError&&<p className="error">{loginError}</p>}<button className="primary" type="submit">Sign in</button></form>}
     <section className="intro"><div><span className="eyebrow">WEEKLY SERVICE ASSIGNMENTS</span><h2>Mic rover schedule</h2><p>View the published assignments for Friday and Sunday meetings.</p></div><div className="intro-icon"><CalendarDays size={30}/></div></section>
