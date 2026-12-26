@@ -101,6 +101,32 @@ async function login(e: React.FormEvent) {
   const confirmed=confirm(
     `Permanently delete ${b.name}? This action cannot be undone.`
   )
+  async function editBrother(b:Brother){
+  if(!supabase||!admin)return
+
+  const newName=window.prompt('Edit brother name:',b.name)
+
+  if(newName===null)return
+
+  const name=newName.trim()
+
+  if(!name){
+    setNotice('Brother name cannot be empty.')
+    return
+  }
+
+  const {error}=await supabase
+    .from('brothers')
+    .update({name})
+    .eq('id',b.id)
+
+  if(error){
+    setNotice(`Could not update name: ${error.message}`)
+  }else{
+    setNotice('Brother name updated successfully.')
+    await load()
+  }
+    }
 
   if(!confirmed)return
 
@@ -389,6 +415,11 @@ function exportPdf() {
           <span className={!b.active?'muted':''}>{b.name}</span>
 
           <div className="brother-actions">
+
+            <button className="tiny" onClick={()=>editBrother(b)}>
+              Edit
+            </button>
+
             <button className="tiny" onClick={()=>toggleBrother(b)}>
               {b.active?<Eye size={15}/>:<EyeOff size={15}/>}
               {b.active?'Active':'Inactive'}
@@ -397,6 +428,7 @@ function exportPdf() {
             <button className="tiny danger" onClick={()=>deleteBrother(b)}>
               <Trash2 size={15}/> Delete
             </button>
+
           </div>
         </div>
       ))}
