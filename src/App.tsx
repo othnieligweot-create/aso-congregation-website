@@ -101,6 +101,21 @@ async function login(e: React.FormEvent) {
   const confirmed=confirm(
     `Permanently delete ${b.name}? This action cannot be undone.`
   )
+
+  if(!confirmed)return
+
+  const {error}=await supabase
+    .from('brothers')
+    .delete()
+    .eq('id',b.id)
+
+  if(error){
+    setNotice(`Could not delete ${b.name}: ${error.message}`)
+  }else{
+    setNotice(`${b.name} deleted successfully.`)
+    await load()
+  }
+}
   async function editBrother(b:Brother){
   if(!supabase||!admin)return
 
@@ -126,22 +141,7 @@ async function login(e: React.FormEvent) {
     setNotice('Brother name updated successfully.')
     await load()
   }
-    }
-
-  if(!confirmed)return
-
-  const {error}=await supabase
-    .from('brothers')
-    .delete()
-    .eq('id',b.id)
-
-  if(error){
-    setNotice(`Could not delete ${b.name}: ${error.message}`)
-  }else{
-    setNotice(`${b.name} deleted successfully.`)
-    await load()
   }
-}
   function pickFair(available:Brother[], counts:Record<string,number>, excluded:Set<string>){
     const candidates=available.filter(b=>!excluded.has(b.id))
     const pool=candidates.length?candidates:available
