@@ -95,6 +95,27 @@ async function login(e: React.FormEvent) {
     const {error}=await supabase.from('brothers').update({active:!b.active}).eq('id',b.id)
     setNotice(error?.message||'Brother status updated.'); await load()
   }
+  async function deleteBrother(b:Brother){
+  if(!supabase||!admin)return
+
+  const confirmed=confirm(
+    `Permanently delete ${b.name}? This action cannot be undone.`
+  )
+
+  if(!confirmed)return
+
+  const {error}=await supabase
+    .from('brothers')
+    .delete()
+    .eq('id',b.id)
+
+  if(error){
+    setNotice(`Could not delete ${b.name}: ${error.message}`)
+  }else{
+    setNotice(`${b.name} deleted successfully.`)
+    await load()
+  }
+}
   function pickFair(available:Brother[], counts:Record<string,number>, excluded:Set<string>){
     const candidates=available.filter(b=>!excluded.has(b.id))
     const pool=candidates.length?candidates:available
@@ -343,8 +364,45 @@ function exportPdf() {
     {showLogin&&!admin&&<form className="login card" onSubmit={login}><h2>Administrator sign in</h2><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{loginError&&<p className="error">{loginError}</p>}<button className="primary" type="submit">Sign in</button></form>}
     <section className="intro"><div><span className="eyebrow">WEEKLY SERVICE ASSIGNMENTS</span><h2>Mic rover schedule</h2><p>View the published assignments for Friday and Sunday meetings.</p></div><div className="intro-icon"><CalendarDays size={30}/></div></section>
     {admin&&<section className="admin-panel card"><div className="section-title"><div><ShieldCheck/><h2>Administrator tools</h2></div><span className="admin-tag">ADMIN</span></div>
-      <div className="tools-grid"><div className="tool"><h3><Users size={17}/> Brothers</h3><div className="add-row"><input placeholder="Brother's name" value={newBrother} onChange={e=>setNewBrother(e.target.value)}/><button className="primary square" onClick={addBrother} disabled={busy||!newBrother.trim()}><Plus size={18}/></button></div><div className="brother-list">{brothers.map(b=><div className="brother" key={b.id}><span className={!b.active?'muted':''}>{b.name}</span><button className="tiny" onClick={()=>toggleBrother(b)}>{b.active?<Eye size={15}/>:<EyeOff size={15}/>} {b.active?'Active':'Inactive'}</button></div>)}</div></div>
-      <div className="tool">
+      <div className="tools-grid">
+  <div className="tool">
+    <h3><Users size={17}/> Brothers</h3>
+
+    <div className="add-row">
+      <input
+        placeholder="Brother's name"
+        value={newBrother}
+        onChange={e=>setNewBrother(e.target.value)}
+      />
+      <button
+        className="primary square"
+        onClick={addBrother}
+        disabled={busy||!newBrother.trim()}
+      >
+        <Plus size={18}/>
+      </button>
+    </div>
+
+    <div className="brother-list">
+      {brothers.map(b=>(
+        <div className="brother" key={b.id}>
+          <span className={!b.active?'muted':''}>{b.name}</span>
+
+          <div className="brother-actions">
+            <button className="tiny" onClick={()=>toggleBrother(b)}>
+              {b.active?<Eye size={15}/>:<EyeOff size={15}/>}
+              {b.active?'Active':'Inactive'}
+            </button>
+
+            <button className="tiny danger" onClick={()=>deleteBrother(b)}>
+              <Trash2 size={15}/> Delete
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+        <div className="tool">
   <h3><RefreshCw size={17}/> Generate weekly drafts</h3>
   <p>Creates Friday (2 assignments) and Sunday (4 assignments). Sunday uses four different brothers. Existing weeks are replaced with unpublished drafts.</p>
 
