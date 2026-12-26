@@ -270,13 +270,11 @@ function exportPdf() {
           rowSpan: 2,
           styles: { valign: 'middle', halign: 'center' }
         },
-        'Microphone 1',
         assignments.find(
           a => a.meeting === 'Friday' && a.mic === 1
         )?.brother_name || 'Unassigned'
       ],
       [
-        'Microphone 2',
         assignments.find(
           a => a.meeting === 'Friday' && a.mic === 2
         )?.brother_name || 'Unassigned'
@@ -311,7 +309,6 @@ function exportPdf() {
           });
         }
 
-        row.push(`Microphone ${mic}`);
         row.push(assignment?.brother_name || 'Unassigned');
 
         body.push(row);
@@ -325,7 +322,6 @@ function exportPdf() {
     head: [[
       'DATE / MEETING',
       'SECTION',
-      'ASSIGNMENT',
       'BROTHER'
     ]],
     body,
@@ -353,11 +349,10 @@ function exportPdf() {
       halign: 'center'
     },
     columnStyles: {
-      0: { cellWidth: 43 },
-      1: { cellWidth: 32, halign: 'center' },
-      2: { cellWidth: 48 },
-      3: { cellWidth: 63 }
-    },
+  0: { cellWidth: 50 },
+  1: { cellWidth: 35, halign: 'center' },
+  2: { cellWidth: 99 }
+},
     rowPageBreak: 'avoid',
     showHead: 'everyPage'
   });
