@@ -21,6 +21,7 @@ export default function App() {
   const [schedules,setSchedules] = useState<Schedule[]>([])
   const [newBrother,setNewBrother] = useState('')
   const [weeks,setWeeks] = useState(4)
+  const [startWeek,setStartWeek] = useState(weekDate(new Date()))
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState('')
   const [showLogin,setShowLogin] = useState(false)
@@ -105,7 +106,7 @@ async function login(e: React.FormEvent) {
     try{
       const counts:Record<string,number>={}
       schedules.forEach(s=>(s.assignments||[]).forEach(a=>{counts[a.brother_id]=(counts[a.brother_id]||0)+1}))
-      const start=weekDate(new Date())
+      const start=weekDate(new Date(`${startWeek}T12:00:00`))
       const drafts:Schedule[]=[]
       for(let w=0;w<weeks;w++){
         const d=new Date(`${start}T12:00:00`);d.setDate(d.getDate()+7*w)
@@ -343,8 +344,34 @@ function exportPdf() {
     <section className="intro"><div><span className="eyebrow">WEEKLY SERVICE ASSIGNMENTS</span><h2>Mic rover schedule</h2><p>View the published assignments for Friday and Sunday meetings.</p></div><div className="intro-icon"><CalendarDays size={30}/></div></section>
     {admin&&<section className="admin-panel card"><div className="section-title"><div><ShieldCheck/><h2>Administrator tools</h2></div><span className="admin-tag">ADMIN</span></div>
       <div className="tools-grid"><div className="tool"><h3><Users size={17}/> Brothers</h3><div className="add-row"><input placeholder="Brother's name" value={newBrother} onChange={e=>setNewBrother(e.target.value)}/><button className="primary square" onClick={addBrother} disabled={busy||!newBrother.trim()}><Plus size={18}/></button></div><div className="brother-list">{brothers.map(b=><div className="brother" key={b.id}><span className={!b.active?'muted':''}>{b.name}</span><button className="tiny" onClick={()=>toggleBrother(b)}>{b.active?<Eye size={15}/>:<EyeOff size={15}/>} {b.active?'Active':'Inactive'}</button></div>)}</div></div>
-      <div className="tool"><h3><RefreshCw size={17}/> Generate weekly drafts</h3><p>Creates Friday (2 assignments) and Sunday (4 assignments). Sunday uses four different brothers. Existing weeks are replaced with unpublished drafts.</p><label>Number of weeks<select value={weeks} onChange={e=>setWeeks(Number(e.target.value))}><option value={4}>4 weeks</option><option value={8}>8 weeks</option><option value={12}>12 weeks</option></select></label><button className="primary" onClick={generate} disabled={busy}><RefreshCw size={16}/> Generate drafts</button></div></div>
-    </section>}
+      <div className="tool">
+  <h3><RefreshCw size={17}/> Generate weekly drafts</h3>
+  <p>Creates Friday (2 assignments) and Sunday (4 assignments). Sunday uses four different brothers. Existing weeks are replaced with unpublished drafts.</p>
+
+  <label>
+    Starting week (Monday)
+    <input
+      type="date"
+      value={startWeek}
+      onChange={e=>setStartWeek(e.target.value)}
+      required
+    />
+  </label>
+
+  <label>
+    Number of weeks
+    <select value={weeks} onChange={e=>setWeeks(Number(e.target.value))}>
+      <option value={4}>4 weeks</option>
+      <option value={8}>8 weeks</option>
+      <option value={12}>12 weeks</option>
+    </select>
+  </label>
+
+  <button className="primary" onClick={generate} disabled={busy}>
+    <RefreshCw size={16}/> Generate drafts
+  </button>
+</div>
+     </section>}
     <div className="schedule-heading"><h2>{admin?'Manage schedules':'Published schedules'}</h2><button className="outline" onClick={exportPdf}><FileDown size={16}/> Download PDF</button></div>
     {visibleSchedules.length===0?<section className="empty card"><CalendarDays size={28}/><h3>No published schedule yet</h3><p>When the administrator publishes a schedule, it will appear here.</p></section>:visibleSchedules.map(s=><section className="week card" key={s.id}><div className="week-head"><div><span className="eyebrow">WEEKLY PLAN</span><h3>Week of {fmt(s.week_start)}</h3></div>{admin?<div className="week-actions"><span className={s.published?'published':'draft'}>{s.published?'Published':'Draft'}</span><button className="tiny" onClick={()=>setPublished(s,!s.published)}>{s.published?'Unpublish':'Publish'}</button><button className="tiny danger" onClick={()=>deleteSchedule(s)}><Trash2 size={14}/></button></div>:<span className="published">Published</span>}</div>
       {(['Friday','Sunday'] as const).map(meeting=><div className="meeting" key={meeting}><h4>{meeting} — {meeting==='Friday'?'Midweek Meeting':'Weekend Meeting'}</h4><table><thead><tr>{meeting==='Sunday'&&<th>Section</th>}<th>Assignment</th><th>Brother</th></tr></thead><tbody>{(meeting==='Friday'?[1,2]:[1,2,3,4]).map((n)=>{const sec=meeting==='Sunday'?(n<=2?1:2):null;const mic=meeting==='Sunday'?(n%2===1?1:2):n;const a=(s.assignments||[]).find(x=>x.meeting===meeting&&x.mic===mic&&(meeting==='Friday'||x.section===sec));return <tr key={n}>{meeting==='Sunday'&&<td>{n===1?'Section 1':n===3?'Section 2':''}</td>}<td>Mic {mic}</td><td>{admin&&a?<select className="assignment-select" value={a.brother_id} onChange={e=>saveAssignment(a,e.target.value)}>{brothers.map(b=><option key={b.id} value={b.id}>{b.name}{!b.active?' (inactive)':''}</option>)}</select>:a?.brother_name||'—'}</td></tr>})}</tbody></table></div>)}
